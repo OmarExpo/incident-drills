@@ -1,0 +1,7 @@
+# Managed by Ansible (drills/14-ssh-brute) - edit in Git, not here.
+# Named 00-* on purpose: sshd uses the FIRST value it reads for each setting, and files in
+# sshd_config.d are read in alphabetical order (e.g. a cloud image's 50-cloud-init.conf comes later).
+PasswordAuthentication {{ 'yes' if ssh_password_authentication else 'no' }}
+KbdInteractiveAuthentication no
+PermitRootLogin {{ ssh_permit_root_login }}
+MaxAuthTries {{ ssh_max_auth_tries }}

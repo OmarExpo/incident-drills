@@ -1,0 +1,18 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: drill-04
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/OmarExpo/incident-drills.git
+    targetRevision: main
+    path: drills/04-no-endpoints/app
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: orders
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true

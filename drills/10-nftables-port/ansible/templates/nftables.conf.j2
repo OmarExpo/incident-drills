@@ -1,0 +1,14 @@
+#!/usr/sbin/nft -f
+# Managed by Ansible (drills/10-nftables-port) - edit in Git, not here.
+flush ruleset
+
+table inet filter {
+  chain input {
+    type filter hook input priority filter; policy drop;
+    ct state established,related accept
+    iif "lo" accept
+    ip protocol icmp accept
+    tcp dport { {{ collector_allowed_tcp | join(', ') }} } counter accept
+    counter comment "dropped by policy"
+  }
+}

@@ -1,0 +1,7 @@
+# bastion-01 SSH hardening - desired state.
+ssh_password_authentication: false
+ssh_permit_root_login: prohibit-password
+ssh_max_auth_tries: 3
+fail2ban_enabled: true
+fail2ban_maxretry: 5
+fail2ban_bantime: 10m

@@ -1,0 +1,7 @@
+# Edge device time + uploader settings - desired state for the Japan sites.
+ntp_sources:
+  - { type: server, host: ntp.site-jp.local }   # the site's own NTP server
+  - { type: pool, host: 2.pool.ntp.org }        # public fallback
+  - { type: server, host: time.cloudflare.com } # public fallback
+upload_url: https://example.com/
+tls_verify: true

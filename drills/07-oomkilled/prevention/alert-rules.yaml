@@ -1,0 +1,27 @@
+# Example only - not applied in this lab (it needs the Prometheus Operator and kube-state-metrics).
+# This is the guard for OOM problems: CI can't know how much memory real traffic needs, monitoring can.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: container-health
+  namespace: monitoring
+spec:
+  groups:
+    - name: containers
+      rules:
+        - alert: ContainerOOMKilled
+          expr: increase(kube_pod_container_status_restarts_total[15m]) > 0
+            and on (namespace, pod, container)
+            kube_pod_container_status_last_terminated_reason{reason="OOMKilled"} == 1
+          labels:
+            severity: warning
+          annotations:
+            summary: "{{ $labels.namespace }}/{{ $labels.pod }} ({{ $labels.container }}) was OOMKilled"
+        - alert: ContainerNearMemoryLimit
+          expr: max by (namespace, pod, container) (container_memory_working_set_bytes{container!=""})
+            / max by (namespace, pod, container) (kube_pod_container_resource_limits{resource="memory"}) > 0.9
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: "{{ $labels.namespace }}/{{ $labels.pod }} uses over 90% of its memory limit"

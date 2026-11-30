@@ -1,0 +1,64 @@
+# CI for the drills.
+#   validate: "is it well-formed?"       runs on every push and every PR
+#   policy:   "would it break prod?"     runs on PRs only - this is the guard that stops bad changes
+# Only the drill folders a change touches are checked.
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      drills: ${{ steps.find.outputs.drills }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: find
+        name: Which drills changed?
+        env:
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+        run: |
+          drills=$(bash scripts/ci/changed-drills.sh "${PR_BASE:-$PUSH_BEFORE}")
+          echo "Changed drills: ${drills:-none}"
+          echo "drills=$drills" >> "$GITHUB_OUTPUT"
+
+  validate:
+    needs: changes
+    if: needs.changes.outputs.drills != ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: opentofu/setup-opentofu@v1
+        with:
+          tofu_wrapper: false
+      - name: Install tools
+        run: bash scripts/ci/install-tools.sh
+      - name: Validate
+        env:
+          DRILLS: ${{ needs.changes.outputs.drills }}
+        run: bash scripts/ci/validate.sh $DRILLS
+
+  policy:
+    needs: [changes, validate]
+    if: github.event_name == 'pull_request' && needs.changes.outputs.drills != ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: opentofu/setup-opentofu@v1
+        with:
+          tofu_wrapper: false
+      - name: Install tools
+        run: bash scripts/ci/install-tools.sh
+      - name: Policy checks
+        env:
+          DRILLS: ${{ needs.changes.outputs.drills }}
+        run: bash scripts/ci/policy.sh $DRILLS

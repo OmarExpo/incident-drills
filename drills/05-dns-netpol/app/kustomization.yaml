@@ -1,0 +1,7 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+# No 'namespace:' here - this app spans two namespaces, so each file sets its own.
+resources:
+  - namespaces.yaml
+  - postgres-service.yaml
+  - reports-worker.yaml

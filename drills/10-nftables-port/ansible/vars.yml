@@ -1,0 +1,5 @@
+# vm-collect-01 firewall - desired state. Inbound TCP ports allowed to reach the collector.
+collector_allowed_tcp:
+  - 22      # ssh (admins)
+  - 443     # https (dashboards)
+  - 4317    # OTLP gRPC: metrics from the 40 edge sites

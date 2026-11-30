@@ -1,0 +1,40 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: image-resizer
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: image-resizer
+  template:
+    metadata:
+      labels:
+        app: image-resizer
+    spec:
+      containers:
+        - name: resizer
+          image: python:3.12-alpine
+          env:
+            - name: BATCH_MB      # how much image data one batch holds in memory
+              value: "64"
+          command: ["python", "-u", "-c"]
+          args:
+            - |
+              import os, time
+              mb = int(os.environ["BATCH_MB"])
+              print(f"INFO image-resizer started, batch size {mb} MB")
+              n = 0
+              while True:
+                  n += 1
+                  print(f"INFO processing batch {n} ({mb} MB)")
+                  batch = b"x" * (mb * 1024 * 1024)   # really uses the memory
+                  time.sleep(10)
+                  del batch
+                  print(f"INFO batch {n} done")
+          resources:
+            requests:
+              memory: 96Mi
+              cpu: 50m
+            limits:
+              memory: 128Mi

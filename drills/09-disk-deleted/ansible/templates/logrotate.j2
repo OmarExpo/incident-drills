@@ -1,0 +1,11 @@
+# Managed by Ansible (drills/09-disk-deleted) - edit in Git, not here.
+/var/log/telemetryd/*.log {
+    maxsize {{ telemetryd_log_maxsize }}
+    rotate {{ telemetryd_log_rotate_count }}
+    compress
+    missingok
+    notifempty
+{% if telemetryd_copytruncate %}
+    copytruncate
+{% endif %}
+}

@@ -1,0 +1,11 @@
+# Managed by Ansible (drills/14-ssh-brute) - edit in Git, not here.
+[DEFAULT]
+# Lab: only 127.0.0.1 is trusted, so the simulated attacker on 127.0.0.2 can be banned.
+ignoreip = 127.0.0.1/32 ::1
+backend = systemd
+
+[sshd]
+enabled = true
+maxretry = {{ fail2ban_maxretry }}
+findtime = 10m
+bantime = {{ fail2ban_bantime }}

@@ -1,0 +1,11 @@
+[Unit]
+Description=telemetryd (drill 09)
+RequiresMountsFor=/var/log/telemetryd
+
+[Service]
+EnvironmentFile=/etc/telemetryd.env
+ExecStart=/usr/bin/python3 -u /usr/local/bin/telemetryd.py
+Restart=always
+
+[Install]
+WantedBy=multi-user.target

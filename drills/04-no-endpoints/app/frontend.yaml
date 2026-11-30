@@ -1,0 +1,34 @@
+# A stand-in for the shop frontend: calls the orders Service every 5 seconds and logs the result.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: frontend
+  template:
+    metadata:
+      labels:
+        app: frontend
+    spec:
+      containers:
+        - name: frontend
+          image: curlimages/curl:8.11.1
+          command:
+            - sh
+            - -c
+            - |
+              while true; do
+                code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 3 http://orders.orders.svc.cluster.local/)
+                rc=$?
+                if [ "$rc" = 0 ]; then echo "$(date +%T) GET /orders -> $code"; else echo "$(date +%T) ERROR calling orders: curl exit $rc"; fi
+                sleep 5
+              done
+          resources:
+            requests:
+              memory: 16Mi
+              cpu: 10m
+            limits:
+              memory: 32Mi

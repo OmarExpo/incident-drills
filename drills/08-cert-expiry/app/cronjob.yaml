@@ -1,0 +1,50 @@
+# Prevention as code: a scheduled check of the control-plane certificates, deployed by Argo CD.
+# A failed Job is the signal; in a real cluster an alert on failed Jobs would page someone.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: cert-check
+spec:
+  schedule: "*/5 * * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      template:
+        spec:
+          restartPolicy: Never
+          nodeSelector:
+            node-role.kubernetes.io/control-plane: ""
+          tolerations:
+            - key: node-role.kubernetes.io/control-plane
+              operator: Exists
+              effect: NoSchedule
+          containers:
+            - name: check
+              image: alpine:3.20
+              command: ["sh", "/scripts/check.sh"]
+              env:
+                - name: THRESHOLD_DAYS
+                  value: "30"
+              volumeMounts:
+                - name: pki
+                  mountPath: /pki
+                  readOnly: true
+                - name: scripts
+                  mountPath: /scripts
+              resources:
+                requests:
+                  memory: 32Mi
+                  cpu: 10m
+                limits:
+                  memory: 64Mi
+          volumes:
+            - name: pki
+              hostPath:
+                path: /etc/kubernetes/pki
+                type: Directory
+            - name: scripts
+              configMap:
+                name: cert-check-script

@@ -1,0 +1,36 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: reports-worker
+  namespace: reports
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: reports
+  template:
+    metadata:
+      labels:
+        app: reports
+    spec:
+      containers:
+        - name: worker
+          image: busybox:1.36
+          command:
+            - sh
+            - -c
+            - |
+              while true; do
+                if timeout 5 nslookup postgres.data.svc.cluster.local >/dev/null 2>&1; then
+                  echo "$(date +%T) INFO resolved postgres.data.svc.cluster.local, generating reports"
+                else
+                  echo "$(date +%T) ERROR dial tcp: lookup postgres.data.svc.cluster.local: i/o timeout"
+                fi
+                sleep 5
+              done
+          resources:
+            requests:
+              memory: 16Mi
+              cpu: 10m
+            limits:
+              memory: 32Mi

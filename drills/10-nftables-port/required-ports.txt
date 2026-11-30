@@ -1,0 +1,4 @@
+# Ports the collector MUST accept - its service contract. CI fails if the firewall drops any of these.
+22 ssh
+443 https
+4317 otlp-from-edge-sites

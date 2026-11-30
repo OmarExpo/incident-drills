@@ -1,0 +1,69 @@
+# Drill 09: telemetryd and its log rotation, as code. Applied with: sudo scripts/apply.sh 09
+- name: telemetryd on the site gateway
+  hosts: localhost
+  connection: local
+  become: true
+  vars_files:
+    - vars.yml
+  tasks:
+    - name: The log disk must be mounted (run drills/09-disk-deleted/lab-setup.sh once)
+      ansible.builtin.command: mountpoint -q /var/log/telemetryd
+      changed_when: false
+
+    - name: Install the daemon
+      ansible.builtin.copy:
+        src: files/telemetryd.py
+        dest: /usr/local/bin/telemetryd.py
+        mode: "0755"
+      notify: restart telemetryd
+
+    - name: Daemon settings
+      ansible.builtin.template:
+        src: templates/telemetryd.env.j2
+        dest: /etc/telemetryd.env
+        mode: "0644"
+      notify: restart telemetryd
+
+    - name: systemd unit
+      ansible.builtin.copy:
+        src: files/telemetryd.service
+        dest: /etc/systemd/system/telemetryd.service
+        mode: "0644"
+      notify: restart telemetryd
+
+    - name: Log rotation config
+      ansible.builtin.template:
+        src: templates/logrotate.j2
+        dest: /etc/logrotate.d/telemetryd
+        mode: "0644"
+      when: telemetryd_logrotate_enabled
+
+    - name: Run log rotation every minute
+      ansible.builtin.copy:
+        dest: /etc/cron.d/telemetryd-logrotate
+        content: "* * * * * root /usr/sbin/logrotate /etc/logrotate.d/telemetryd\n"
+        mode: "0644"
+      when: telemetryd_logrotate_enabled
+
+    - name: Remove log rotation when disabled
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: absent
+      loop:
+        - /etc/logrotate.d/telemetryd
+        - /etc/cron.d/telemetryd-logrotate
+      when: not telemetryd_logrotate_enabled
+
+    - name: telemetryd running
+      ansible.builtin.systemd:
+        name: telemetryd
+        state: started
+        enabled: true
+        daemon_reload: true
+
+  handlers:
+    - name: restart telemetryd
+      ansible.builtin.systemd:
+        name: telemetryd
+        state: restarted
+        daemon_reload: true

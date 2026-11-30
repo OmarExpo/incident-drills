@@ -1,0 +1,8 @@
+# Managed by Ansible (drills/11-edge-clock) - edit in Git, not here.
+{% for s in ntp_sources %}
+{{ s.type }} {{ s.host }} iburst
+{% endfor %}
+driftfile /var/lib/chrony/chrony.drift
+# Devices can boot with a wildly wrong clock (RTC battery flat). Step the clock instead of slewing slowly.
+makestep 1 -1
+rtcsync

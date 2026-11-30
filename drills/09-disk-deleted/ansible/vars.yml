@@ -1,0 +1,6 @@
+# telemetryd on the site gateway - desired state. ansible-pull applies this to the machine.
+telemetryd_log_level: info              # info | warn | error  (debug writes ~2 MB/s)
+telemetryd_logrotate_enabled: true
+telemetryd_log_maxsize: 50M             # rotate when the log passes this size (checked every minute)
+telemetryd_log_rotate_count: 2
+telemetryd_copytruncate: true           # telemetryd keeps its log open, so rotate by copying + truncating

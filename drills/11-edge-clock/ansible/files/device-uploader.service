@@ -1,0 +1,9 @@
+[Unit]
+Description=Simulated edge device uploader (drill 11)
+
+[Service]
+ExecStart=/bin/bash -c 'while true; do /usr/local/bin/device.sh; sleep 10; done'
+Restart=always
+
+[Install]
+WantedBy=multi-user.target

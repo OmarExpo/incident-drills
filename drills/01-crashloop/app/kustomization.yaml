@@ -1,0 +1,13 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: shop
+resources:
+  - namespace.yaml
+  - deployment.yaml
+# configMapGenerator adds a hash of the contents to the ConfigMap's name (checkout-config-<hash>).
+# Any config change -> new name -> the Deployment changes -> Kubernetes rolls the pods automatically.
+configMapGenerator:
+  - name: checkout-config
+    literals:
+      - DATABASE_URL=postgres://checkout@pg.data:5432/checkout
+      - LOG_LEVEL=info

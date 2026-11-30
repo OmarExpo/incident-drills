@@ -1,0 +1,23 @@
+# Drill 10: the collector's firewall, as code. Applied with: sudo scripts/apply.sh 10
+# The "collector" is a Linux network namespace (see lab-setup.sh), so a mistake can't lock you out of the VM.
+- name: Collector firewall
+  hosts: localhost
+  connection: local
+  become: true
+  vars_files:
+    - vars.yml
+  tasks:
+    - name: The collector namespace must exist (run drills/10-nftables-port/lab-setup.sh once)
+      ansible.builtin.command: ip netns exec collector true
+      changed_when: false
+
+    - name: Render the ruleset
+      ansible.builtin.template:
+        src: templates/nftables.conf.j2
+        dest: /etc/collector-nftables.conf
+        mode: "0644"
+        validate: nft -c -f %s
+
+    - name: Load the ruleset into the collector
+      ansible.builtin.command: ip netns exec collector nft -f /etc/collector-nftables.conf
+      changed_when: true

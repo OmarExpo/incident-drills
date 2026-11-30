@@ -1,0 +1,56 @@
+# Drill 02, CD half (GitOps style): "deploying" = writing the new image tag to Git.
+# The pipeline never touches the cluster. Argo CD sees the commit and rolls it out.
+# 'verify' checks the image exists before promoting. Turning it off recreates the incident.
+name: promote-web-frontend
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Image tag to deploy, e.g. v1.1.0"
+        required: true
+      verify:
+        description: "Check the image exists in GHCR before promoting"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+  packages: read
+
+jobs:
+  promote:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check input
+        env:
+          TAG: ${{ github.event.inputs.tag }}
+        run: |
+          [[ "$TAG" =~ ^[A-Za-z0-9._-]+$ ]] || { echo "::error::invalid tag '$TAG'"; exit 1; }
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
+          echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/web-frontend" >> "$GITHUB_ENV"
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Verify the image exists
+        if: github.event.inputs.verify == 'true'
+        run: |
+          if docker manifest inspect "$IMAGE:$TAG" >/dev/null 2>&1; then
+            echo "Found $IMAGE:$TAG"
+          else
+            echo "::error title=promote blocked::$IMAGE:$TAG does not exist in GHCR. Build it first (build-web-frontend workflow)."
+            exit 1
+          fi
+      - name: Write the new tag to Git
+        run: |
+          file=drills/02-imagepull/app/kustomization.yaml
+          sed -i -E "s|^(\s*newTag:).*|\1 $TAG|" "$file"
+          git diff --quiet && { echo "Already at $TAG - nothing to do."; exit 0; }
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "deploy: web-frontend $TAG"
+          git push
+          echo "Promoted **$TAG**: committed to Git. Argo CD will roll it out." >> "$GITHUB_STEP_SUMMARY"
