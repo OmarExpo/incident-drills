@@ -9,5 +9,5 @@ resources:
 configMapGenerator:
   - name: checkout-config
     literals:
-      - DB_URL=postgres://checkout@pg.data:5432/checkout
+      - DATABASE_URL=postgres://checkout@pg.data:5432/checkout
       - LOG_LEVEL=info
